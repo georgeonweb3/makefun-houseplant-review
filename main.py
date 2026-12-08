@@ -46,8 +46,23 @@ FORBIDDEN_CHARS = {
     "\u200b": "zero-width space U+200B",
     "\u200c": "zero-width non-joiner U+200C",
     "\u200d": "zero-width joiner U+200D",
+    "\u2060": "word joiner U+2060 (zero-width)",
+    "\u180e": "Mongolian vowel separator U+180E (zero-width)",
     "\ufeff": "zero-width no-break space / BOM U+FEFF",
 }
+
+
+def _is_control(ch):
+    """True for C0/C1 control characters and DEL, tab excepted.
+
+    Tab is ordinary in-line whitespace, so it is not a control for
+    this gate. Everything else below U+0020, plus DEL (U+007F) and
+    the C1 range U+0080..U+009F (which includes NEL, U+0085), can
+    act as a line break or vanish in some text tools.
+    """
+    if ch == "\t":
+        return False
+    return ord(ch) < 0x20 or 0x7F <= ord(ch) <= 0x9F
 
 
 def check_line(line):
@@ -61,11 +76,7 @@ def check_line(line):
     for ch in line:
         if ch in FORBIDDEN_CHARS:
             return f"line contains {FORBIDDEN_CHARS[ch]}"
-        # Control characters (Unicode category Cc): C0 controls, DEL,
-        # and C1 controls including NEL U+0085. "\n"/"\r" are handled
-        # above; VT, FF and NEL remain, and some tools split lines on
-        # them. Tab is exempt — it is ordinary in-line whitespace.
-        if ch != "\t" and (ord(ch) < 0x20 or 0x7F <= ord(ch) <= 0x9F):
+        if _is_control(ch):
             return f"line contains control character U+{ord(ch):04X}"
     if len(line) > MAX_CHARS:
         return f"line is {len(line)} chars, over the {MAX_CHARS}-char gate"
