@@ -1,33 +1,32 @@
-"""Your Houseplant's One-Line Review of You - make.fun entry.
+"""Your Houseplant's One-Line Review of You — make.fun entry.
 
-The line: the plant quotes its owner's brag ("Green thumb") and then
-presents the cover-up it witnesses every time guests arrive - being
-rotated so the brown, neglected side faces the wall. The verdict is
-fraud: the owner performs plant care for an audience while the plant
-itself keeps the evidence. Rotation-to-hide-damage is a detail only
-the plant can report, and the whole scene (guests, brag, quiet turn
-of the pot) is pictured in one line with no explanation.
+The houseplant quotes its owner's brag to guests — "Green thumb" — and
+then reports what happens next: the pot gets turned so the brown,
+neglected side faces the wall. The verdict is fraud performed for an
+audience. Rotation-to-hide-damage is a detail only the plant, fixed in
+place and watching every visit, could testify to, and the whole scene
+lands in one line with nothing explained.
 
-Gates enforced before writing (make.fun text-entry rules):
-- non-empty and not only whitespace
-- single line (no newline or carriage return, and no other line
-  boundary: Unicode line/paragraph separators U+2028/U+2029, or
-  C0/C1 control characters including DEL and NEL U+0085, which
-  several text tools also treat as line breaks)
-- no zero-width/format characters (U+200B, U+200C, U+200D, U+FEFF),
-  which are invisible and can smuggle hidden content past a reader
-- length between 1 and 199 characters
+This line won a 45-candidate tournament scored against the five
+judging criteria in order (houseplant POV with a real verdict,
+plant-only lived detail, one-line economy, fresh accusation over
+generic complaint, instantly pictured), then an extra-mile rewrite
+that put the owner's own brag up front so the contradiction carries
+the verdict.
+
+Gates enforced before anything is written:
+- non-empty, and not only whitespace
+- exactly one visible line: no newline/carriage return, no Unicode
+  line or paragraph separators (U+2028, U+2029), and no C0/C1 control
+  characters (including DEL and NEL U+0085) that some tools split on
+- no zero-width or format characters (U+200B, U+200C, U+200D, U+FEFF),
+  which are invisible and could smuggle hidden content past a reader
+- between 1 and 199 characters
 - encodable as UTF-8
 
-Writes LINE + newline to entry.txt inside $MAKEFUN_OUTPUT_DIR
-(or /output when the variable is unset), creating the directory.
-Deterministic: no network, no randomness.
-
-The line won a 45-candidate tournament scored against the five
-judging criteria in order (plant POV and verdict, plant-only lived
-detail, one-line economy, fresh accusation, instantly pictured),
-then survived an extra-mile rewrite that quoted the owner's brag
-up front so the contradiction carries the verdict.
+Writes the line plus a trailing newline to entry.txt inside
+$MAKEFUN_OUTPUT_DIR (or /output when unset), creating the directory.
+Deterministic: no network, no randomness, no clock.
 """
 
 import os
@@ -37,10 +36,10 @@ LINE = "'Green thumb,' you tell your guests, right before rotating me to hide th
 
 MAX_CHARS = 199
 
-# Invisible or line-breaking characters beyond "\n"/"\r": Unicode
-# line/paragraph separators and zero-width/format characters. They
-# render as nothing (or as a line break in some tools), so a "single
-# line" containing them is not really one visible line.
+# Characters that break the "one visible line" promise without being
+# "\n" or "\r": Unicode line/paragraph separators act as line breaks
+# in several text tools, and zero-width characters render as nothing
+# at all. A line containing either is not really one visible line.
 FORBIDDEN_CHARS = {
     "\u2028": "Unicode line separator U+2028",
     "\u2029": "Unicode paragraph separator U+2029",
@@ -52,7 +51,7 @@ FORBIDDEN_CHARS = {
 
 
 def check_line(line):
-    """Return None if the line passes every gate, else a reason string."""
+    """Return None when the line passes every gate, else the reason."""
     if not line:
         return "line is empty"
     if not line.strip():
@@ -62,10 +61,10 @@ def check_line(line):
     for ch in line:
         if ch in FORBIDDEN_CHARS:
             return f"line contains {FORBIDDEN_CHARS[ch]}"
-        # Control class (Cc): C0 controls, DEL, and C1 controls
-        # (including NEL U+0085). "\n"/"\r" are caught above; the
-        # rest include VT/FF/NEL, which some tools split lines on.
-        # Tab is exempt: it is ordinary in-line whitespace.
+        # Control characters (Unicode category Cc): C0 controls, DEL,
+        # and C1 controls including NEL U+0085. "\n"/"\r" are handled
+        # above; VT, FF and NEL remain, and some tools split lines on
+        # them. Tab is exempt — it is ordinary in-line whitespace.
         if ch != "\t" and (ord(ch) < 0x20 or 0x7F <= ord(ch) <= 0x9F):
             return f"line contains control character U+{ord(ch):04X}"
     if len(line) > MAX_CHARS:
