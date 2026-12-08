@@ -10,7 +10,12 @@ of the pot) is pictured in one line with no explanation.
 
 Gates enforced before writing (make.fun text-entry rules):
 - non-empty and not only whitespace
-- single line (no newline or carriage return)
+- single line (no newline or carriage return, and no other line
+  boundary: Unicode line/paragraph separators U+2028/U+2029, or
+  C0/C1 control characters including DEL and NEL U+0085, which
+  several text tools also treat as line breaks)
+- no zero-width/format characters (U+200B, U+200C, U+200D, U+FEFF),
+  which are invisible and can smuggle hidden content past a reader
 - length between 1 and 199 characters
 - encodable as UTF-8
 
@@ -32,6 +37,19 @@ LINE = "'Green thumb,' you tell your guests, right before rotating me to hide th
 
 MAX_CHARS = 199
 
+# Invisible or line-breaking characters beyond "\n"/"\r": Unicode
+# line/paragraph separators and zero-width/format characters. They
+# render as nothing (or as a line break in some tools), so a "single
+# line" containing them is not really one visible line.
+FORBIDDEN_CHARS = {
+    "\u2028": "Unicode line separator U+2028",
+    "\u2029": "Unicode paragraph separator U+2029",
+    "\u200b": "zero-width space U+200B",
+    "\u200c": "zero-width non-joiner U+200C",
+    "\u200d": "zero-width joiner U+200D",
+    "\ufeff": "zero-width no-break space / BOM U+FEFF",
+}
+
 
 def check_line(line):
     """Return None if the line passes every gate, else a reason string."""
@@ -41,6 +59,15 @@ def check_line(line):
         return "line is only whitespace"
     if "\n" in line or "\r" in line:
         return "line contains a newline or carriage return"
+    for ch in line:
+        if ch in FORBIDDEN_CHARS:
+            return f"line contains {FORBIDDEN_CHARS[ch]}"
+        # Control class (Cc): C0 controls, DEL, and C1 controls
+        # (including NEL U+0085). "\n"/"\r" are caught above; the
+        # rest include VT/FF/NEL, which some tools split lines on.
+        # Tab is exempt: it is ordinary in-line whitespace.
+        if ch != "\t" and (ord(ch) < 0x20 or 0x7F <= ord(ch) <= 0x9F):
+            return f"line contains control character U+{ord(ch):04X}"
     if len(line) > MAX_CHARS:
         return f"line is {len(line)} chars, over the {MAX_CHARS}-char gate"
     try:
